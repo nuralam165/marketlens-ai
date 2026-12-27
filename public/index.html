@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MarketLens AI — Single Chart Learning</title>
+<style>
+:root{--bg:#0a1020;--panel:#121d30;--line:#293a55;--txt:#edf3ff;--muted:#9aabc3;--blue:#73b5ff;--green:#48d9ad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1a3153,transparent 40%),var(--bg);color:var(--txt);font:14px/1.55 system-ui,Arial}
+header{padding:17px 5%;border-bottom:1px solid var(--line);font-size:20px;font-weight:800}header span{color:var(--blue)}
+main{max-width:950px;margin:28px auto;padding:0 16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:17px}
+h1{font-size:29px;margin:5px 0}h2{font-size:17px;margin:0 0 5px}.muted{color:var(--muted);margin:4px 0 16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+select,input[type=file],input[type=text]{width:100%;padding:11px;border-radius:9px;background:#0a1425;color:var(--txt);border:1px solid var(--line)}
+button{background:linear-gradient(90deg,#73b5ff,#48d9ad);color:#071321;border:0;border-radius:9px;padding:12px 18px;font-weight:800;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}.preview{max-width:100%;max-height:390px;display:none;margin-top:13px;border-radius:9px;background:#070b13}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.status{font-size:12px;color:var(--muted)}
+#report{white-space:pre-wrap;color:#dce7f8;line-height:1.7} .warning{background:#302817;border:1px solid #68542c;color:#f2dfa9;padding:12px;border-radius:9px;font-size:12px}
+@media(max-width:600px){.row{grid-template-columns:1fr}.card{padding:15px}}
+</style></head>
+<body>
+<header>◈ Market<span>Lens</span> AI <small style="font-size:11px;color:#e8c878;margin-left:8px">LEARNING MODE</small></header>
+<main>
+<section class="card"><div style="color:var(--blue);font-size:11px;font-weight:800;letter-spacing:1px">SINGLE TIMEFRAME IMAGE ANALYZER</div>
+<h1>Analyze one chart screenshot</h1><p class="muted">Choose one timeframe, upload a clear chart, and request an educational explanation.</p>
+<div class="row">
+<div class="field"><label for="tf">Timeframe shown in your screenshot</label><select id="tf"><option>1 Minute</option><option>3 Minute</option><option>5 Minute</option><option>15 Minute</option><option>30 Minute</option><option>1 Hour</option><option>4 Hour</option><option>1 Day</option></select></div>
+<div class="field"><label for="provider">AI provider</label><select id="provider"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option></select></div>
+</div>
+<div class="field" style="margin-top:13px"><label for="asset">Market label (optional)</label><input id="asset" type="text" placeholder="e.g. EUR/USD"></div>
+<div class="field" style="margin-top:13px"><label for="chart">Chart screenshot</label><input id="chart" type="file" accept="image/png,image/jpeg,image/webp"></div>
+<img id="preview" class="preview" alt="Chart preview">
+<div class="actions"><button id="analyze">Analyze chart for learning</button><span id="status" class="status">Backend connection required.</span></div>
+</section>
+<section class="card"><h2>Learning report</h2><p class="muted">The AI will explain visible chart features, not predict or recommend trades.</p><div id="report">Your educational report will appear here.</div></section>
+<div class="warning">Safety & accuracy: screenshot analysis can miss live price, volume, scale, and off-screen context. This app is educational only; it does not provide UP/DOWN calls, entry instructions, or financial advice. Never place trades based on an AI image reading.</div>
+</main>
+<script>
+const fileInput=document.getElementById('chart'), preview=document.getElementById('preview'), statusEl=document.getElementById('status'), btn=document.getElementById('analyze');
+fileInput.addEventListener('change',()=>{const f=fileInput.files[0];if(!f)return;preview.src=URL.createObjectURL(f);preview.style.display='block';statusEl.textContent='Image selected: '+f.name;});
+btn.addEventListener('click',async()=>{
+ const f=fileInput.files[0];if(!f){alert('Please choose a chart image first.');return;}
+ btn.disabled=true;statusEl.textContent='Analyzing…';document.getElementById('report').textContent='Please wait…';
+ try{
+  const fd=new FormData();fd.append('chart',f);fd.append('timeframe',document.getElementById('tf').value);fd.append('provider',document.getElementById('provider').value);fd.append('asset',document.getElementById('asset').value);
+  const res=await fetch('/api/analyze',{method:'POST',body:fd});const data=await res.json();if(!res.ok)throw new Error(data.error||'Request failed');
+  document.getElementById('report').textContent=data.analysis;statusEl.textContent='Analysis complete.';
+ }catch(e){document.getElementById('report').textContent='Could not analyze: '+e.message+'\n\nCheck that the backend is running and your API key is configured.';statusEl.textContent='Connection or API error.';}
+ finally{btn.disabled=false;}
+});
+</script></body></html>
